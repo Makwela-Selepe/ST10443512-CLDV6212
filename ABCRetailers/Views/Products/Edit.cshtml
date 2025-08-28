@@ -1,0 +1,99 @@
+﻿@model ABCRetailers.Models.Products
+@{
+    ViewData["Title"] = "Edit Product";
+}
+
+<h2><i class="fas fa-edit"></i> Edit Product</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Edit Product Details</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post" enctype="multipart/form-data">
+                    <input type="hidden" asp-for="RowKey" />
+                    <input type="hidden" asp-for="PartitionKey" />
+                    <input type="hidden" asp-for="ETag" />
+                    <input type="hidden" asp-for="Timestamp" />
+                    <input type="hidden" asp-for="ImageUrl" />
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="ProductName" class="form-label">Product Name *</label>
+                        <input asp-for="ProductName" class="form-control" />
+                        <span asp-validation-for="ProductName" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="Price" class="form-label">Price *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">R</span>
+                                    <input asp-for="Price" class="form-control" type="number" step="0.01" min="0" required />
+                                </div>
+                                <span asp-validation-for="Price" class="text-danger"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="StockAvailable" class="form-label">Stock Quantity</label>
+                                <input asp-for="StockAvailable" class="form-control" type="number" min="0" />
+                                <span asp-validation-for="StockAvailable" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="form-label">Current Image</label>
+                        <div>
+                            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                            {
+                                <img src="@Model.ImageUrl" alt="@Model.ProductName" class="img-thumbnail mb-2" style="max-width: 200px; max-height: 200px;" />
+                                <br />
+                                <small class="text-muted">Current product image</small>
+                            }
+                            else
+                            {
+                                <div class="bg-light d-flex align-items-center justify-content-center" style="width: 200px; height: 200px;">
+                                    <i class="fas fa-image fa-3x text-muted"></i>
+                                </div>
+                                <small class="text-muted">No image currently set</small>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label for="ImageFile" class="form-label">Upload New Image (Optional)</label>
+                        <input type="file" name="ImageFile" class="form-control" accept="image/*" />
+                        <div class="form-text">Leave empty to keep the current image. Accepted formats: JPG, PNG, GIF</div>
+                    </div>
+
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Update Product
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

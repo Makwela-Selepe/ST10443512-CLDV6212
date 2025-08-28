@@ -1,0 +1,227 @@
+﻿@model ABCRetailers.Models.ViewModels.OrderCreateViewModel
+
+@{
+    ViewData["Title"] = "Create Order";
+}
+
+<h2><i class="fas fa-plus-circle"></i> Create New Order</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Order Information</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post" id="orderForm">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="CustomerId" class="form-label">Customer *</label>
+                                <select asp-for="CustomerId" asp-items="Model.CustomerList" class="form-select" required>
+                                    <option value="">-- Select Customer --</option>
+                                </select>
+                                <span asp-validation-for="CustomerId" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-group mb-3">
+                                <label asp-for="ProductId" class="form-label">Product *</label>
+                                <select asp-for="ProductId" asp-items="Model.ProductList" class="form-select" required>
+                                    <option value="">-- Select Product --</option>
+                                </select>
+                                <span asp-validation-for="ProductId" class="text-danger"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group mb-3">
+                                <label asp-for="Quantity" class="form-label">Quantity *</label>
+                                <input asp-for="Quantity" type="number" class="form-control" min="1" required />
+                                <span asp-validation-for="Quantity" class="text-danger"></span>
+                                <div id="stockMessage" class="form-text text-danger d-none"></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="form-group mb-3">
+                                <label class="form-label">Unit Price</label>
+                                <input type="text" class="form-control" id="unitPrice" readonly value="R 0.00" />
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="form-group mb-3">
+                                <label class="form-label">Total Price</label>
+                                <input type="text" class="form-control" id="totalPrice" readonly value="R 0.00" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label class="form-label">Product Description</label>
+                        <textarea class="form-control" id="productDescription" rows="2" readonly></textarea>
+                    </div>
+
+                    <div class="form-group mb-3">
+                        <label asp-for="ShippingAddress" class="form-label">Shipping Address *</label>
+                        <textarea asp-for="ShippingAddress" class="form-control" rows="3" required 
+                                  placeholder="Enter complete shipping address including street, city, and postal code"></textarea>
+                        <span asp-validation-for="ShippingAddress" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-check"></i> Create Order
+                        </button>
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h6 class="card-title mb-0"><i class="fas fa-info-circle"></i> Order Summary</h6>
+            </div>
+            <div class="card-body">
+                <div id="orderSummary">
+                    <p class="text-muted">Select a customer and product to see order details.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+
+    <script>
+        $(document).ready(function () {
+            // Update product details when product selection changes
+            $('#ProductId').change(function () {
+                updateProductDetails();
+                updateOrderSummary();
+            });
+
+            // Update calculations when quantity changes
+            $('#Quantity').on('input', function () {
+                updatePriceCalculations();
+                updateStockValidation();
+                updateOrderSummary();
+            });
+
+            // Update customer details when customer selection changes
+            $('#CustomerId').change(function () {
+                updateOrderSummary();
+            });
+
+            // Update shipping address with customer's address if available
+            $('#CustomerId').change(async function () {
+                const customerId = $(this).val();
+                if (customerId) {
+                    try {
+                        // This would typically call an API endpoint to get customer details
+                        // For now, we'll just update the summary
+                        updateOrderSummary();
+                    } catch (error) {
+                        console.error('Error fetching customer details:', error);
+                    }
+                }
+            });
+
+            function updateProductDetails() {
+                const productId = $('#ProductId').val();
+                if (productId) {
+                    $.get('/Orders/GetProductDetails?productId=' + productId, function (data) {
+                        if (data.success) {
+                            $('#unitPrice').val('R ' + data.price.toFixed(2));
+                            $('#productDescription').val(data.description || 'No description available');
+                            updatePriceCalculations();
+                            updateStockValidation();
+                        }
+                    });
+                } else {
+                    $('#unitPrice').val('R 0.00');
+                    $('#totalPrice').val('R 0.00');
+                    $('#productDescription').val('');
+                    $('#stockMessage').addClass('d-none');
+                }
+            }
+
+            function updatePriceCalculations() {
+                const unitPrice = parseFloat($('#unitPrice').val().replace('R ', '')) || 0;
+                const quantity = parseInt($('#Quantity').val()) || 0;
+                const totalPrice = unitPrice * quantity;
+                $('#totalPrice').val('R ' + totalPrice.toFixed(2));
+            }
+
+            function updateStockValidation() {
+                const productId = $('#ProductId').val();
+                const quantity = parseInt($('#Quantity').val()) || 0;
+                
+                if (productId && quantity > 0) {
+                    $.get('/Orders/GetProductDetails?productId=' + productId, function (data) {
+                        if (data.success) {
+                            const stock = data.stock;
+                            const stockMessage = $('#stockMessage');
+                            
+                            if (quantity > stock) {
+                                stockMessage.text(`Insufficient stock! Only ${stock} available.`).removeClass('d-none');
+                            } else {
+                                stockMessage.addClass('d-none');
+                            }
+                        }
+                    });
+                }
+            }
+
+            function updateOrderSummary() {
+                const customerText = $('#CustomerId option:selected').text();
+                const productText = $('#ProductId option:selected').text();
+                const quantity = $('#Quantity').val() || 0;
+                const totalPrice = $('#totalPrice').val() || 'R 0.00';
+                const shippingAddress = $('#ShippingAddress').val();
+
+                let summaryHtml = '';
+
+                if (customerText && customerText !== '-- Select Customer --') {
+                    summaryHtml += `<p><strong>Customer:</strong><br>${customerText}</p>`;
+                }
+
+                if (productText && productText !== '-- Select Product --') {
+                    summaryHtml += `<p><strong>Product:</strong><br>${productText}</p>`;
+                }
+
+                if (quantity > 0) {
+                    summaryHtml += `<p><strong>Quantity:</strong> ${quantity}</p>`;
+                    summaryHtml += `<p><strong>Total Price:</strong> ${totalPrice}</p>`;
+                }
+
+                if (shippingAddress) {
+                    summaryHtml += `<p><strong>Shipping Address:</strong><br>${shippingAddress}</p>`;
+                }
+
+                if (!summaryHtml) {
+                    summaryHtml = '<p class="text-muted">Select a customer and product to see order details.</p>';
+                }
+
+                $('#orderSummary').html(summaryHtml);
+            }
+
+            // Initial update
+            updateOrderSummary();
+        });
+    </script>
+}
